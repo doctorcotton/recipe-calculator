@@ -3,7 +3,7 @@
   line-height: 1.5;
   font-weight: 400;
   color: #1a1a1a;
-  background-color: #f8f9fa;
+  background-color: #f0f1f3;
 }
 
 * {
@@ -15,8 +15,92 @@ body {
   min-height: 100vh;
 }
 
-input, button, select {
+input,
+button,
+select {
   font: inherit;
+}
+
+/* Page container */
+.container {
+  padding: 1.25rem;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-y: visible;
+}
+
+.container h1 {
+  margin-top: 0;
+  margin-bottom: 1rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.container section {
+  margin-bottom: 1.5rem;
+}
+
+/* Card and table section */
+.card {
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  padding: 1rem;
+}
+
+.tableSection {
+  padding: 0;
+  overflow: hidden;
+}
+
+.tableToolbar {
+  display: flex;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid #e2e4e8;
+  background: #fafbfc;
+  border-radius: 8px 8px 0 0;
+}
+
+.columnVisibilityWrap {
+  position: relative;
+}
+
+.columnVisibilityPanel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 10;
+  margin-top: 4px;
+  padding: 0.5rem;
+  background: #fff;
+  border: 1px solid #e2e4e8;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  min-width: 160px;
+}
+
+.columnVisibilityPanelInner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.columnVisibilityItem {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.columnVisibilityItem input {
+  margin: 0;
+}
+
+.tableWrap {
+  overflow-x: auto;
 }
 
 table {
@@ -24,19 +108,255 @@ table {
   width: 100%;
 }
 
-th, td {
-  border: 1px solid #dee2e6;
-  padding: 0.5rem 0.75rem;
+.recipeTable {
+  --border: 1px solid #e2e4e8;
+  table-layout: fixed;
+  width: max-content;
+  min-width: 100%;
+}
+
+.recipeTable col.colName {
+  width: clamp(100px, 12%, 200px);
+}
+
+.recipeTable col.colNum {
+  /* 再在前一基础上缩小为 60%（≈ 原始的 36%），输入框占满单元格 */
+  width: clamp(24px, 2.16%, 36px);
+}
+
+.recipeTable col.colAction {
+  width: 52px;
+}
+
+@media (max-width: 900px) {
+  .recipeTable th,
+  .recipeTable td {
+    padding: 0.25rem 0.35rem;
+    font-size: 0.75rem;
+  }
+
+  .recipeTable col.colName {
+    width: clamp(84px, 10%, 180px);
+  }
+
+  .recipeTable col.colNum {
+    width: clamp(20px, 1.8%, 32px);
+  }
+
+  .recipeTable col.colAction {
+    width: 48px;
+  }
+
+  .recipeTable input[type='number'],
+  .recipeTable input[type='text'] {
+    font-size: 0.75rem;
+    padding: 0.2rem 0.3rem;
+  }
+}
+
+@media (max-width: 700px) {
+  .recipeTable th,
+  .recipeTable td {
+    padding: 0.2rem 0.28rem;
+    font-size: 0.7rem;
+  }
+
+  .recipeTable col.colName {
+    width: clamp(72px, 8%, 160px);
+  }
+
+  .recipeTable col.colNum {
+    width: clamp(18px, 1.62%, 29px);
+  }
+
+  .recipeTable col.colAction {
+    width: 44px;
+  }
+
+  .recipeTable input[type='number'],
+  .recipeTable input[type='text'] {
+    font-size: 0.7rem;
+    padding: 0.15rem 0.25rem;
+  }
+
+  .recipeTable tbody tr.groupTitle td {
+    padding: 0.22rem 0.28rem;
+    font-size: 0.7rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .recipeTable th,
+  .recipeTable td {
+    padding: 0.18rem 0.22rem;
+    font-size: 0.6875rem;
+  }
+
+  .recipeTable col.colName {
+    width: clamp(64px, 7%, 140px);
+  }
+
+  .recipeTable col.colNum {
+    width: clamp(16px, 1.44%, 26px);
+  }
+
+  .recipeTable col.colAction {
+    width: 40px;
+  }
+
+  .recipeTable input[type='number'],
+  .recipeTable input[type='text'] {
+    font-size: 0.6875rem;
+    padding: 0.12rem 0.2rem;
+  }
+
+  .recipeTable tbody tr.groupTitle td {
+    padding: 0.18rem 0.22rem;
+    font-size: 0.6875rem;
+  }
+
+  .recipeTable .btnSecondary {
+    font-size: 0.75rem;
+    padding: 0.28rem 0.5rem;
+  }
+}
+
+.recipeTable th,
+.recipeTable td {
+  border: var(--border);
+  padding: 0.35rem 0.5rem;
   text-align: left;
+  white-space: nowrap;
+  font-size: 0.8125rem;
 }
 
-th {
-  background: #e9ecef;
+.recipeTable th.num,
+.recipeTable td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.recipeTable thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.recipeTable thead th {
+  background: #eef0f4;
   font-weight: 600;
+  font-size: 0.8125rem;
 }
 
-tr:nth-child(even) {
-  background: #f8f9fa;
+.recipeTable thead tr.headerGroup th.groupLabel {
+  background: #e4e6eb;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #495057;
+}
+
+/* 固定列：成分名称（左）、操作（右） */
+.recipeTable th[data-col='name'],
+.recipeTable td[data-col='name'] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: inherit;
+  box-shadow: 2px 0 4px -2px rgba(0, 0, 0, 0.08);
+}
+
+.recipeTable thead th[data-col='name'] {
+  z-index: 3;
+  background: #eef0f4;
+}
+
+.recipeTable tbody tr:not(.groupTitle):nth-child(even) td[data-col='name'] {
+  background: #fafbfc;
+}
+
+.recipeTable tbody tr:not(.groupTitle):not(:nth-child(even)) td[data-col='name'] {
+  background: #fff;
+}
+
+.recipeTable th[data-col='action'],
+.recipeTable td[data-col='action'] {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background: inherit;
+  box-shadow: -2px 0 4px -2px rgba(0, 0, 0, 0.08);
+}
+
+.recipeTable thead th[data-col='action'] {
+  z-index: 3;
+  background: #eef0f4;
+}
+
+.recipeTable tbody tr:not(.groupTitle):nth-child(even) td[data-col='action'] {
+  background: #fafbfc;
+}
+
+.recipeTable tbody tr:not(.groupTitle):not(:nth-child(even)) td[data-col='action'] {
+  background: #fff;
+}
+
+.recipeTable tbody tr.groupTitle td {
+  background: #eef0f4;
+  font-weight: 600;
+  font-size: 0.8125rem;
+  padding: 0.3rem 0.5rem;
+}
+
+.recipeTable tbody tr:not(.groupTitle):nth-child(even) {
+  background: #fafbfc;
+}
+
+.recipeTable .muted {
+  color: #868e96;
+}
+
+.recipeTable input[type='number'],
+.recipeTable input[type='text'] {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.25rem 0.35rem;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 0.8125rem;
+}
+
+/* 数字输入框默认隐藏上下微调按钮（spinner） */
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* 仅密度、允耗率等指定输入框保留 spinner */
+input[type='number'].inputWithSpinner {
+  -moz-appearance: auto;
+  appearance: auto;
+  padding-right: 1.25rem;
+}
+input[type='number'].inputWithSpinner::-webkit-outer-spin-button,
+input[type='number'].inputWithSpinner::-webkit-inner-spin-button {
+  -webkit-appearance: revert;
+  appearance: revert;
+  opacity: 1;
+  margin-left: 2px;
+}
+
+.recipeTable input[type='number']:focus,
+.recipeTable input[type='text']:focus {
+  outline: none;
+  border-color: #6c7bd6;
+  box-shadow: 0 0 0 2px rgba(108, 123, 214, 0.15);
 }
 
 .error {
@@ -44,5 +364,47 @@ tr:nth-child(even) {
 }
 
 .readonly {
-  background: #e9ecef;
+  background: #eef0f4;
+  color: #495057;
+}
+
+/* Table actions (add row buttons) */
+.tableActions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid #e2e4e8;
+  background: #fafbfc;
+  border-radius: 0 0 8px 8px;
+}
+
+.btnPrimary {
+  padding: 0.5rem 1rem;
+  font-weight: 500;
+  border-radius: 6px;
+  border: 1px solid #6c7bd6;
+  background: #6c7bd6;
+  color: #fff;
+  cursor: pointer;
+}
+
+.btnPrimary:hover {
+  background: #5a6ac4;
+  border-color: #5a6ac4;
+}
+
+.btnSecondary {
+  padding: 0.35rem 0.65rem;
+  font-size: 0.8125rem;
+  border-radius: 4px;
+  border: 1px solid #dee2e6;
+  background: #fff;
+  color: #495057;
+  cursor: pointer;
+}
+
+.btnSecondary:hover {
+  background: #f1f3f5;
+  border-color: #ced4da;
 }

@@ -1,7 +1,6 @@
 import { useState, useMemo } from 'react'
 import { compute, formatKg } from './calc'
-import { MaterialTable } from './components/MaterialTable'
-import { FlavorTable } from './components/FlavorTable'
+import { RecipeTable } from './components/RecipeTable'
 import {
   defaultParams,
   defaultMaterials,
@@ -59,7 +58,7 @@ function App() {
   }
 
   return (
-    <div style={{ padding: '1rem', maxWidth: '100%', overflow: 'auto' }}>
+    <div className="container">
       <h1>配方计算器</h1>
 
       <section style={{ marginBottom: '1.5rem' }}>
@@ -69,6 +68,7 @@ function App() {
             成品总密度 ρ(kg/L)
             <input
               type="number"
+              className="inputWithSpinner"
               step="0.00001"
               min={0.001}
               value={params.rho}
@@ -81,6 +81,7 @@ function App() {
             允耗率(%)
             <input
               type="number"
+              className="inputWithSpinner"
               step="0.01"
               min={WASTAGE_MIN}
               max={WASTAGE_MAX}
@@ -107,36 +108,33 @@ function App() {
         </p>
       )}
 
-      <MaterialTable
-        rows={materialsDerived}
-        onUpdateName={(id, name) => updateMaterial(id, { name })}
-        onUpdateM1000kg={(id, value) => updateMaterial(id, { m1000kg: value })}
-        onUpdateSpec={(id, value) => updateMaterial(id, { specKgPerPack: value })}
-        onUpdateRound={(id, value) => updateMaterial(id, { roundOverride: value })}
-        onAddRow={addMaterial}
-        onRemoveRow={(id) => {
+      <RecipeTable
+        materialsDerived={materialsDerived}
+        flavorsDerived={flavorsDerived}
+        onUpdateMaterialName={(id, name) => updateMaterial(id, { name })}
+        onUpdateMaterialM1000kg={(id, value) => updateMaterial(id, { m1000kg: value })}
+        onUpdateMaterialSpec={(id, value) => updateMaterial(id, { specKgPerPack: value })}
+        onUpdateMaterialRound={(id, value) => updateMaterial(id, { roundOverride: value })}
+        onAddMaterial={addMaterial}
+        onRemoveMaterial={(id) => {
           const row = materials.find((r) => r.id === id)
           if (row && !row.isWater) removeMaterial(id)
         }}
-      />
-
-      <FlavorTable
-        rows={flavorsDerived}
-        onUpdateName={(id, name) => updateFlavor(id, { name })}
-        onUpdateVolume={(id, value) => updateFlavor(id, { volumeL: value })}
-        onUpdateDensity={(id, value) => updateFlavor(id, { density: value })}
-        onUpdateSpec={(id, value) => updateFlavor(id, { specKgPerPack: value })}
-        onUpdateRound={(id, value) => updateFlavor(id, { roundOverride: value })}
-        onAddRow={addFlavor}
-        onRemoveRow={removeFlavor}
+        onUpdateFlavorName={(id, name) => updateFlavor(id, { name })}
+        onUpdateFlavorVolume={(id, value) => updateFlavor(id, { volumeL: value })}
+        onUpdateFlavorDensity={(id, value) => updateFlavor(id, { density: value })}
+        onUpdateFlavorSpec={(id, value) => updateFlavor(id, { specKgPerPack: value })}
+        onUpdateFlavorRound={(id, value) => updateFlavor(id, { roundOverride: value })}
+        onAddFlavor={addFlavor}
+        onRemoveFlavor={removeFlavor}
       />
 
       <section style={{ marginTop: '1.5rem' }}>
         <h2>取整损失汇总</h2>
         <p>
-          合计损失(kg)：<strong>{formatKg(summary.sumLoss)}</strong>
+          合计每1000L损失(kg)：<strong>{formatKg(summary.sumLoss)}</strong>
           {' · '}
-          合计绝对损失(kg)：<strong>{formatKg(summary.sumAbsLoss)}</strong>
+          合计绝对每1000L损失(kg)：<strong>{formatKg(summary.sumAbsLoss)}</strong>
         </p>
       </section>
     </div>

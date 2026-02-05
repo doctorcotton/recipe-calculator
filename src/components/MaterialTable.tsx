@@ -33,16 +33,18 @@ export function MaterialTable({
         <thead>
           <tr>
             <th>成分名称</th>
+            <th aria-hidden></th>
+            <th aria-hidden></th>
             <th>1000kg用量(kg)</th>
             <th>1000L用量(kg)</th>
             <th>修正后1000L(kg)</th>
-            <th>修正后%</th>
-            <th>取整后(kg)</th>
-            <th>取整后%</th>
             <th>20kL用量(kg)</th>
+            <th>取整后(20kL/kg)</th>
+            <th>取整后(1000L/kg)</th>
             <th>规格(kg/包)</th>
             <th>包数</th>
-            <th>损失(kg)</th>
+            <th>取整后%</th>
+            <th>每1000L损失(kg)</th>
             <th>损失(%)</th>
             <th></th>
           </tr>
@@ -59,6 +61,8 @@ export function MaterialTable({
                   size={12}
                 />
               </td>
+              <td aria-hidden></td>
+              <td aria-hidden></td>
               <td>
                 {r.isWater ? (
                   <span className="readonly">{formatKg(r.m1000kg)}</span>
@@ -77,7 +81,7 @@ export function MaterialTable({
               </td>
               <td>{formatKg(r.m1000L)}</td>
               <td>{formatKg(r.mCorr)}</td>
-              <td>{formatPct(r.pctCorr)}</td>
+              <td>{formatKg(r.m20kL)}</td>
               <td>
                 {r.isWater ? (
                   <span className="readonly">{formatKg(r.mRound)}</span>
@@ -93,8 +97,7 @@ export function MaterialTable({
                   />
                 )}
               </td>
-              <td>{formatPct(r.pctRound)}</td>
-              <td>{formatKg(r.m20kL)}</td>
+              <td>{formatKg(r.mRound1000L)}</td>
               <td>
                 <input
                   type="number"
@@ -108,6 +111,7 @@ export function MaterialTable({
                 />
               </td>
               <td>{formatPacks(r.packs)}</td>
+              <td>{formatPct(r.pctRound)}</td>
               <td>{formatKg(r.loss)}</td>
               <td>{formatPct(r.lossPct)}</td>
               <td>

@@ -10,14 +10,13 @@ const COLUMN_IDS = [
   'm1000kg',
   'm1000L',
   'mCorr',
-  'pctCorr',
-  'mRound',
-  'pctRound',
   'm20kL',
+  'mRound',
+  'mRound1000L',
   'spec',
   'packs',
+  'pctRound',
   'loss',
-  'lossPct',
   'action',
 ] as const
 
@@ -28,30 +27,28 @@ const COLUMN_LABELS: Record<(typeof COLUMN_IDS)[number], string> = {
   m1000kg: '1000kg用量(kg)',
   m1000L: '1000L用量(kg)',
   mCorr: '修正后1000L(kg)',
-  pctCorr: '修正后%',
-  mRound: '取整后(kg)',
-  pctRound: '取整后%',
   m20kL: '20kL用量(kg)',
+  mRound: '取整后(20kL/kg)',
+  mRound1000L: '取整后(1000L/kg)',
   spec: '规格(kg/包)',
   packs: '包数',
-  loss: '损失(kg)',
-  lossPct: '损失(%)',
+  pctRound: '取整后%',
+  loss: '每1000L损失(kg)',
   action: '',
 }
 
-/** 录入组 4 列，派生组 11 列（含操作） */
+/** 录入组 4 列，派生组 10 列（含操作） */
 const INPUT_COLUMN_IDS = ['name', 'volumeL', 'density', 'm1000kg'] as const
 const DERIVED_COLUMN_IDS = [
   'm1000L',
   'mCorr',
-  'pctCorr',
-  'mRound',
-  'pctRound',
   'm20kL',
+  'mRound',
+  'mRound1000L',
   'spec',
   'packs',
+  'pctRound',
   'loss',
-  'lossPct',
   'action',
 ] as const
 
@@ -98,7 +95,14 @@ export function RecipeTable({
 }: RecipeTableProps) {
   const [colVisible, setColVisible] = useState(defaultColumnVisibility)
   const [colPanelOpen, setColPanelOpen] = useState(false)
+  const [scrollHint, setScrollHint] = useState({ left: false, right: false })
   const colPanelRef = useRef<HTMLDivElement>(null)
+  const tableWrapRef = useRef<HTMLDivElement>(null)
+
+  const visibleIds = COLUMN_IDS.filter((id) => colVisible[id] !== false)
+  const inputVisible = INPUT_COLUMN_IDS.filter((id) => colVisible[id] !== false)
+  const derivedVisible = DERIVED_COLUMN_IDS.filter((id) => colVisible[id] !== false)
+  const visibleKey = visibleIds.join('|')
 
   useEffect(() => {
     if (!colPanelOpen) return
@@ -114,9 +118,26 @@ export function RecipeTable({
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [colPanelOpen])
 
-  const visibleIds = COLUMN_IDS.filter((id) => colVisible[id] !== false)
-  const inputVisible = INPUT_COLUMN_IDS.filter((id) => colVisible[id] !== false)
-  const derivedVisible = DERIVED_COLUMN_IDS.filter((id) => colVisible[id] !== false)
+  useEffect(() => {
+    const el = tableWrapRef.current
+    if (!el) return
+    const update = () => {
+      const { scrollLeft, clientWidth, scrollWidth } = el
+      const thresh = 4
+      setScrollHint({
+        left: scrollLeft > thresh,
+        right: scrollLeft + clientWidth < scrollWidth - thresh,
+      })
+    }
+    update()
+    el.addEventListener('scroll', update)
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => {
+      el.removeEventListener('scroll', update)
+      ro.disconnect()
+    }
+  }, [visibleKey])
 
   const toggleCol = useCallback((id: string) => {
     setColVisible((prev) => {
@@ -172,8 +193,6 @@ export function RecipeTable({
         return formatKg(r.m1000L)
       case 'mCorr':
         return formatKg(r.mCorr)
-      case 'pctCorr':
-        return formatPct(r.pctCorr)
       case 'mRound':
         return r.isWater ? (
           <span className="readonly">{formatKg(r.mRound)}</span>
@@ -188,6 +207,8 @@ export function RecipeTable({
             }
           />
         )
+      case 'mRound1000L':
+        return formatKg(r.mRound1000L)
       case 'pctRound':
         return formatPct(r.pctRound)
       case 'm20kL':
@@ -210,8 +231,6 @@ export function RecipeTable({
         return formatPacks(r.packs)
       case 'loss':
         return formatKg(r.loss)
-      case 'lossPct':
-        return formatPct(r.lossPct)
       case 'action':
         return !r.isWater ? (
           <button
@@ -257,6 +276,7 @@ export function RecipeTable({
         return (
           <input
             type="number"
+            className="inputWithSpinner"
             step="0.00001"
             min={0}
             value={r.density ?? ''}
@@ -272,8 +292,6 @@ export function RecipeTable({
         return formatKg(r.m1000L)
       case 'mCorr':
         return formatKg(r.mCorr)
-      case 'pctCorr':
-        return formatPct(r.pctCorr)
       case 'mRound':
         return (
           <input
@@ -284,6 +302,8 @@ export function RecipeTable({
             onChange={(e) => handleFlavorRoundChange(r.id, e.target.value)}
           />
         )
+      case 'mRound1000L':
+        return formatKg(r.mRound1000L)
       case 'pctRound':
         return formatPct(r.pctRound)
       case 'm20kL':
@@ -306,8 +326,6 @@ export function RecipeTable({
         return formatPacks(r.packs)
       case 'loss':
         return formatKg(r.loss)
-      case 'lossPct':
-        return formatPct(r.lossPct)
       case 'action':
         return (
           <button
@@ -360,7 +378,10 @@ export function RecipeTable({
           )}
         </div>
       </div>
-      <div className="tableWrap">
+      <div
+        ref={tableWrapRef}
+        className={`tableWrap${scrollHint.left ? ' hasScrolledLeft' : ''}${scrollHint.right ? ' canScrollRight' : ''}`}
+      >
         <table className="recipeTable">
           <colgroup>
             {visibleIds.map((id) => (
@@ -390,7 +411,7 @@ export function RecipeTable({
             </tr>
             <tr>
               {visibleIds.map((id) => (
-                <th key={id} className={isNumCol(id) ? 'num' : ''}>
+                <th key={id} className={isNumCol(id) ? 'num' : ''} data-col={id}>
                   {COLUMN_LABELS[id] || '\u00A0'}
                 </th>
               ))}

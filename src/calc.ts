@@ -29,7 +29,7 @@ export interface CalcResult {
 }
 
 /**
- * 按计划顺序计算：1000kg 水补足 → 1000L/修正 → 取整（含水反算）→ 百分比/规格/损失
+ * 按计划顺序计算：1000kg 水补足 → 1000L/修正 → 20kL用量 → 取整（对20kL取整，含水反算）→ 百分比/规格/损失
  */
 export function compute(
   materials: MaterialRow[],
@@ -38,7 +38,9 @@ export function compute(
 ): CalcResult {
   const { rho, wastagePct } = params
   const k = 1 + wastagePct / 100
-  const totalCorr = round5(1000 * rho * k)
+  // 总质量 = 1000 * 密度，不受修正影响
+  const totalCorr = round5(1000 * rho)
+  const total20kL = totalCorr * 20
 
   const materialsNonWaterSum = materials
     .filter((m) => !m.isWater)
@@ -50,11 +52,13 @@ export function compute(
   const waterKg = waterM1000kg(materialsNonWaterSum, flavorsM1000kgSum)
   const waterOverflow = waterKg < 0
 
+  // 先计算非水物料和香精的修正值
   const materialRowsWithBase: Array<MaterialRow & { m1000L: number; mCorr: number }> = materials.map(
     (m) => {
       const m1000kg = m.isWater ? waterKg : m.m1000kg
       const m1000L = round5(m1000kg * rho)
-      const mCorr = round5(m1000L * k)
+      // 修正只作用于非水物料，水行先设为0，后面再计算
+      const mCorr = m.isWater ? 0 : round5(m1000L * k)
       return { ...m, m1000kg, m1000L, mCorr }
     }
   )
@@ -63,33 +67,62 @@ export function compute(
     flavors.map((f) => {
       const m1000kg = flavorM1000kg(f.volumeL, f.density)
       const m1000L = round5(m1000kg * rho)
+      // 修正作用于香精
       const mCorr = round5(m1000L * k)
       return { ...f, m1000kg, m1000L, mCorr }
     })
 
+  // 计算非水物料和香精的修正值合计
+  const nonWaterCorrSum = materialRowsWithBase
+    .filter((m) => !m.isWater)
+    .reduce((s, m) => s + m.mCorr, 0)
+  const flavorsCorrSum = flavorRowsWithBase.reduce((s, f) => s + f.mCorr, 0)
+
+  // 水行的修正值 = 总质量 - 非水物料修正合计 - 香精修正合计
+  const waterCorr = round5(totalCorr - nonWaterCorrSum - flavorsCorrSum)
+  
+  // 更新水行的 mCorr
+  materialRowsWithBase.forEach((m) => {
+    if (m.isWater) {
+      m.mCorr = waterCorr
+    }
+  })
+
   const otherRounds =
     materialRowsWithBase
       .filter((m) => !m.isWater)
-      .reduce((s, m) => s + (m.roundOverride ?? m.mCorr), 0) +
-    flavorRowsWithBase.reduce((s, f) => s + (f.roundOverride ?? f.mCorr), 0)
-  const waterRound = round5(totalCorr - otherRounds)
+      .reduce(
+        (s, m) => s + (m.roundOverride ?? round5(m.mCorr * 20)),
+        0
+      ) +
+    flavorRowsWithBase.reduce(
+      (s, f) => s + (f.roundOverride ?? round5(f.mCorr * 20)),
+      0
+    )
+  const waterRound = total20kL - otherRounds
 
   function rowDerived(
     mCorr: number,
     isWater: boolean,
     roundOverride: number | null,
     specKgPerPack: number
-  ): Omit<RowDerived, 'm1000kg' | 'm1000L' | 'mCorr' | 'specKgPerPack'> {
-    const mRound = isWater ? waterRound : roundOverride ?? mCorr
-    const m20kL = round5(mRound * 20)
-    const loss = round5(mRound - mCorr)
-    const absLoss = Math.abs(loss)
-    const lossPct = mCorr > 0 ? round5((absLoss / mCorr) * 100) : 0
-    const pctCorr = totalCorr > 0 ? round5((mCorr / totalCorr) * 100) : 0
-    const pctRound = totalCorr > 0 ? round5((mRound / totalCorr) * 100) : 0
+  ) {
+    const m20kLRaw = round5(mCorr * 20)
+    const mRound = isWater
+      ? waterRound
+      : roundOverride ?? m20kLRaw
+    const m20kL = m20kLRaw
+    const loss20k = mRound - m20kLRaw
+    const loss = round5(loss20k / 20)
+    const absLoss20k = Math.abs(loss20k)
+    const lossPct =
+      m20kLRaw > 0 ? round5((absLoss20k / m20kLRaw) * 100) : 0
+    const pctRound =
+      total20kL > 0 ? round5((mRound / total20kL) * 100) : 0
     const packs =
-      specKgPerPack > 0 ? round5(m20kL / specKgPerPack) : null
-    return { mRound, m20kL, pctCorr, pctRound, packs, loss, lossPct }
+      specKgPerPack > 0 ? round5(mRound / specKgPerPack) : null
+    const mRound1000L = round5(mRound / 20)
+    return { mRound, mRound1000L, m20kL, pctRound, packs, loss, lossPct }
   }
 
   const materialsResult: MaterialWithDerived[] = materialRowsWithBase.map(
@@ -146,5 +179,5 @@ export function formatPct(x: number): string {
 }
 
 export function formatPacks(x: number | null): string {
-  return x == null ? '' : x.toFixed(DECIMAL_PLACES)
+  return x == null ? '' : x.toFixed(1)
 }

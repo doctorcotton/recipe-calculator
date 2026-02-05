@@ -8,7 +8,7 @@ export interface MaterialRow {
   isWater: boolean
   /** 规格(kg/包) */
   specKgPerPack: number
-  /** 用户覆盖的取整后(kg)，null 表示使用 m_corr */
+  /** 用户覆盖的取整后(20kL/kg)，为对 20kL 用量取整后的值，null 表示使用 round(20kL用量) */
   roundOverride: number | null
 }
 
@@ -22,7 +22,7 @@ export interface FlavorRow {
   density: number
   /** 规格(kg/包) */
   specKgPerPack: number
-  /** 用户覆盖的取整后(kg) */
+  /** 用户覆盖的取整后(20kL/kg)，为对 20kL 用量取整后的值，null 表示使用 round(20kL用量) */
   roundOverride: number | null
 }
 
@@ -42,19 +42,19 @@ export interface RowDerived {
   m1000L: number
   /** 修正后1000L用量(kg) */
   mCorr: number
-  /** 取整后(kg)，水行为反算 */
+  /** 取整后(20kL/kg)，对 20kL 用量取整后的值，水行为反算 */
   mRound: number
-  /** 20kL用量(kg) = 取整后×20 */
+  /** 取整后(1000L/kg) = mRound/20 */
+  mRound1000L: number
+  /** 20kL用量(kg) = 修正后1000L×20，取整前 */
   m20kL: number
-  /** 修正后% */
-  pctCorr: number
   /** 取整后% */
   pctRound: number
   /** 规格(kg/包) */
   specKgPerPack: number
-  /** 包数 = 20kL用量÷规格 */
+  /** 包数 = 取整后(20kL/kg)÷规格 */
   packs: number | null
-  /** 损失(kg) */
+  /** 每1000L损失(kg) */
   loss: number
   /** 损失(%) */
   lossPct: number
