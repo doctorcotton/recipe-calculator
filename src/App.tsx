@@ -1,0 +1,146 @@
+import { useState, useMemo } from 'react'
+import { compute, formatKg } from './calc'
+import { MaterialTable } from './components/MaterialTable'
+import { FlavorTable } from './components/FlavorTable'
+import {
+  defaultParams,
+  defaultMaterials,
+  defaultFlavors,
+  newMaterialRow,
+  newFlavorRow,
+} from './initialData'
+import type { MaterialRow, FlavorRow, GlobalParams } from './types'
+
+const WASTAGE_MIN = -3
+const WASTAGE_MAX = 3
+
+function App() {
+  const [params, setParams] = useState<GlobalParams>(defaultParams)
+  const [materials, setMaterials] = useState<MaterialRow[]>(defaultMaterials)
+  const [flavors, setFlavors] = useState<FlavorRow[]>(defaultFlavors)
+
+  const result = useMemo(
+    () => compute(materials, flavors, params),
+    [materials, flavors, params]
+  )
+
+  const { materials: materialsDerived, flavors: flavorsDerived, summary } = result
+
+  function updateParam<K extends keyof GlobalParams>(key: K, value: GlobalParams[K]) {
+    setParams((p) => ({ ...p, [key]: value }))
+  }
+
+  function updateMaterial(id: string, patch: Partial<MaterialRow>) {
+    setMaterials((list) =>
+      list.map((r) => (r.id === id ? { ...r, ...patch } : r))
+    )
+  }
+
+  function updateFlavor(id: string, patch: Partial<FlavorRow>) {
+    setFlavors((list) =>
+      list.map((r) => (r.id === id ? { ...r, ...patch } : r))
+    )
+  }
+
+  function addMaterial() {
+    setMaterials((list) => [...list, newMaterialRow()])
+  }
+
+  function removeMaterial(id: string) {
+    setMaterials((list) => list.filter((r) => r.id !== id || r.isWater))
+  }
+
+  function addFlavor() {
+    setFlavors((list) => [...list, newFlavorRow()])
+  }
+
+  function removeFlavor(id: string) {
+    setFlavors((list) => list.filter((r) => r.id !== id))
+  }
+
+  return (
+    <div style={{ padding: '1rem', maxWidth: '100%', overflow: 'auto' }}>
+      <h1>配方计算器</h1>
+
+      <section style={{ marginBottom: '1.5rem' }}>
+        <h2>全局参数</h2>
+        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <label>
+            成品总密度 ρ(kg/L)
+            <input
+              type="number"
+              step="0.00001"
+              min={0.001}
+              value={params.rho}
+              onChange={(e) =>
+                updateParam('rho', Math.max(0.001, parseFloat(e.target.value) || 0.001))
+              }
+            />
+          </label>
+          <label>
+            允耗率(%)
+            <input
+              type="number"
+              step="0.01"
+              min={WASTAGE_MIN}
+              max={WASTAGE_MAX}
+              value={params.wastagePct}
+              onChange={(e) => {
+                const v = parseFloat(e.target.value)
+                if (!Number.isNaN(v))
+                  updateParam('wastagePct', Math.max(WASTAGE_MIN, Math.min(WASTAGE_MAX, v)))
+              }}
+            />
+            <span style={{ fontSize: '0.9em', color: '#666' }}>
+              （{WASTAGE_MIN} ~ {WASTAGE_MAX}）
+            </span>
+          </label>
+          <div>
+            修正后1000L总质量(kg)：<strong>{formatKg(summary.totalCorr)}</strong>
+          </div>
+        </div>
+      </section>
+
+      {summary.waterOverflow && (
+        <p className="error" role="alert">
+          配方超出1000kg，水的1000kg用量为负，请检查物料与香精合计。
+        </p>
+      )}
+
+      <MaterialTable
+        rows={materialsDerived}
+        onUpdateName={(id, name) => updateMaterial(id, { name })}
+        onUpdateM1000kg={(id, value) => updateMaterial(id, { m1000kg: value })}
+        onUpdateSpec={(id, value) => updateMaterial(id, { specKgPerPack: value })}
+        onUpdateRound={(id, value) => updateMaterial(id, { roundOverride: value })}
+        onAddRow={addMaterial}
+        onRemoveRow={(id) => {
+          const row = materials.find((r) => r.id === id)
+          if (row && !row.isWater) removeMaterial(id)
+        }}
+      />
+
+      <FlavorTable
+        rows={flavorsDerived}
+        onUpdateName={(id, name) => updateFlavor(id, { name })}
+        onUpdateVolume={(id, value) => updateFlavor(id, { volumeL: value })}
+        onUpdateDensity={(id, value) => updateFlavor(id, { density: value })}
+        onUpdateSpec={(id, value) => updateFlavor(id, { specKgPerPack: value })}
+        onUpdateRound={(id, value) => updateFlavor(id, { roundOverride: value })}
+        onAddRow={addFlavor}
+        onRemoveRow={removeFlavor}
+      />
+
+      <section style={{ marginTop: '1.5rem' }}>
+        <h2>取整损失汇总</h2>
+        <p>
+          合计损失(kg)：<strong>{formatKg(summary.sumLoss)}</strong>
+          {' · '}
+          合计绝对损失(kg)：<strong>{formatKg(summary.sumAbsLoss)}</strong>
+        </p>
+      </section>
+    </div>
+  )
+}
+
+export default App
