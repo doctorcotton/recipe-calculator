@@ -82,22 +82,27 @@ function App() {
             <input
               type="number"
               className="inputWithSpinner"
-              step="0.01"
+              step="0.1"
               min={WASTAGE_MIN}
               max={WASTAGE_MAX}
               value={params.wastagePct}
               onChange={(e) => {
                 const v = parseFloat(e.target.value)
-                if (!Number.isNaN(v))
-                  updateParam('wastagePct', Math.max(WASTAGE_MIN, Math.min(WASTAGE_MAX, v)))
+                if (!Number.isNaN(v)) {
+                  const rounded = Math.round(v * 10) / 10
+                  updateParam('wastagePct', Math.max(WASTAGE_MIN, Math.min(WASTAGE_MAX, rounded)))
+                }
               }}
             />
             <span style={{ fontSize: '0.9em', color: '#666' }}>
-              （{WASTAGE_MIN} ~ {WASTAGE_MAX}）
+              对体积，基准 1000L（{WASTAGE_MIN} ~ {WASTAGE_MAX}）
             </span>
           </label>
           <div>
             修正后1000L总质量(kg)：<strong>{formatKg(summary.totalCorr)}</strong>
+          </div>
+          <div>
+            体积增加量(L)：<strong>{(10 * params.wastagePct).toFixed(1)}</strong>
           </div>
         </div>
       </section>
